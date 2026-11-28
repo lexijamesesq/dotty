@@ -62,8 +62,8 @@ required checks pass, Ollie merges a LOW one without the operator; a MEDIUM or
 HIGH one waits for the operator's `/land` comment, and her `/revisit` comment
 asks Margot to review again. These commands work for any agent. Some agents are
 also told when something lands: a Claude Code session is prompted to start a
-watch after `gh pr create`, which covers Cyrus's sessions on calcifer too, and
-Ollie receives GitHub's events on its own channel.
+watch after `gh pr create`, and Ollie receives GitHub's events on its own
+channel.
 
 Keep scope, risk and verification claims accurate for the published head. A push
 and a description edit are separate GitHub events; a prompt edit gives native
