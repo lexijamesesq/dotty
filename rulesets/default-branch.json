@@ -170,6 +170,12 @@
       ],
       "margot_enrolled": true
     },
+    "lexijamesesq/hermes-plus": {
+      "required_contexts": [
+        "Shared / Pre-Merge Checks"
+      ],
+      "margot_enrolled": true
+    },
     "lexijamesesq/nod-deploy": {
       "private_repo": true,
       "required_contexts": [
