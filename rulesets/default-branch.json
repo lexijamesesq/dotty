@@ -172,7 +172,8 @@
     },
     "lexijamesesq/hermes-plus": {
       "required_contexts": [
-        "Shared / Pre-Merge Checks"
+        "Shared / Pre-Merge Checks",
+        "Package Validation"
       ],
       "margot_enrolled": true
     },
