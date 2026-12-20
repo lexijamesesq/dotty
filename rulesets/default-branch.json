@@ -156,6 +156,13 @@
       ],
       "margot_enrolled": true
     },
+    "lexijamesesq/woodhouse-config": {
+      "private_repo": true,
+      "required_contexts": [
+        "Shared / Pre-Merge Checks"
+      ],
+      "margot_enrolled": true
+    },
     "lexijamesesq/eve-deploy": {
       "private_repo": true,
       "required_contexts": [
