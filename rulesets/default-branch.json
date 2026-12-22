@@ -173,7 +173,8 @@
     "lexijamesesq/hermes-deploy": {
       "private_repo": true,
       "required_contexts": [
-        "Shared / Pre-Merge Checks"
+        "Shared / Pre-Merge Checks",
+        "Dependency check"
       ],
       "margot_enrolled": true
     },
