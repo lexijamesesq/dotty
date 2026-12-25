@@ -238,8 +238,11 @@ jobs:
           NODE
           endpoint=$(jq -er '.handoff | "repos/\(.repository)/actions/workflows/\(.workflow)/dispatches"' "$MARGOT_ROOT/config.json")
           # A lost response fails this invocation; explicit native rerun repeats all work.
-          GH_TOKEN="$MARGOT_DISPATCH_TOKEN" gh api --method POST "$endpoint" --input "$MARGOT_ROOT/dispatch.json"
+          GH_TOKEN="$MARGOT_DISPATCH_TOKEN" gh api --method POST "$endpoint" \
+            -H 'X-GitHub-Api-Version: 2026-03-10' --input "$MARGOT_ROOT/dispatch.json" \
+            > "$MARGOT_ROOT/dispatch-response.json"
       - name: Post the initial `margot` check (dispatched — waiting for a review runner)
+        id: initial-review
         if: steps.handoff.outcome == 'success'
         # Display only: it never changes the job's result.
         continue-on-error: true
@@ -258,9 +261,15 @@ jobs:
             echo "a margot check already exists on ${HEAD_SHA} (${existing}) — margot-review owns it; not posting a second"
             exit 0
           fi
+          # Margot also uses this URL to tell which run owns an unfinished check.
+          reviewer=$(jq -er '.handoff.repository' "$MARGOT_ROOT/config.json")
+          review_url=$(jq -r --arg prefix "$GITHUB_SERVER_URL/$reviewer/actions/runs/" '
+            select(.workflow_run_id | tostring | test("^[1-9][0-9]*$"))
+            | select(.html_url == ($prefix + (.workflow_run_id | tostring)))
+            | .html_url' "$MARGOT_ROOT/dispatch-response.json")
           title="Margot: dispatched — waiting for a review runner"
           summary="Dispatched for #${PR_NUMBER} at $(date -u +%Y-%m-%dT%H:%M:%SZ), trusted scan green. This check updates in place as Margot moves (review runner, council, verdict). Dispatching run: ${RUN_URL}"
-          jq -n --arg sha "$HEAD_SHA" --arg title "$title" --arg summary "$summary" --arg url "$RUN_URL" '{
+          jq -n --arg sha "$HEAD_SHA" --arg title "$title" --arg summary "$summary" --arg url "${review_url:-$RUN_URL}" '{
             name: "CI / Margot",
             head_sha: $sha,
             status: "in_progress",
