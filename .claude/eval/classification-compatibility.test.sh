@@ -83,7 +83,9 @@ assert_eq "summary retains the dispatching run" true "$(jq --arg url "$RUN_URL" 
 rm -f "$CHECK"
 EXISTING=1 GH_TOKEN=fixture-write bash "$TMP/initial.sh" || exit 1
 assert_exit "leave an existing review check alone" 0 test ! -e "$CHECK"
-for response in '' "{\"workflow_run_id\":201,\"html_url\":\"$review\"}"; do
+for response in '' \
+	"{\"workflow_run_id\":201,\"html_url\":\"$review\"}" \
+	"{\"workflow_run_id\":200,\"html_url\":\"$GITHUB_SERVER_URL/example/other/actions/runs/200\"}"; do
 	rm -f "$CHECK"
 	DISPATCH_RESPONSE="$response" bash "$TMP/handoff.sh" || exit 1
 	GH_TOKEN=fixture-write bash "$TMP/initial.sh" || exit 1
