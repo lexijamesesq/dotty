@@ -54,7 +54,7 @@ SHA=$(printf '%040d' 1)
 BASE=$(printf '%040d' 2)
 jq -n --arg head "$SHA" --arg base "$BASE" \
 	'{repository:"example/widgets", pr:1, base:$base, head:$head, phase:"triage", workflowRef:"v0.10.4"}' >"$MARGOT_ROOT/request.json"
-echo '{"publisher":{"appId":42},"handoff":{"repository":"example/reviewer","workflow":"margot-review.yml","ref":"v0.10.4"}}' >"$MARGOT_ROOT/config.json"
+echo '{"publisher":{"appId":42},"handoff":{"repository":"octo-org/octo-repo","workflow":"margot-review.yml","ref":"v0.10.4"}}' >"$MARGOT_ROOT/config.json"
 jq -n --arg head "$SHA" --arg base "$BASE" \
 	'{number:1,state:"open",draft:false,title:"title",body:"body",head:{sha:$head,ref:"branch",repo:{full_name:"example/widgets"}},base:{sha:$base,ref:"main",repo:{full_name:"example/widgets"}}}' >"$CURRENT_PULL"
 bash "$TMP/snapshot.sh" || exit 1
@@ -70,8 +70,14 @@ done
 export TRIAGE_CHECK_ID
 TRIAGE_CHECK_ID=$(awk -F= '$1 == "triage_check_id" {print $2}' "$GITHUB_OUTPUT")
 export HEAD_SHA="$SHA"
-review="$GITHUB_SERVER_URL/example/reviewer/actions/runs/200"
-export DISPATCH_RESPONSE="{\"workflow_run_id\":200,\"html_url\":\"$review\"}"
+# GitHub's 2026-03-10 workflow-dispatch-response example, kept offline.
+# https://docs.github.com/en/rest/actions/workflows?apiVersion=2026-03-10#create-a-workflow-dispatch-event
+export DISPATCH_RESPONSE='{
+  "workflow_run_id": 1,
+  "run_url": "https://api.github.com/repos/octo-org/octo-repo/actions/runs/1",
+  "html_url": "https://github.com/octo-org/octo-repo/actions/runs/1"
+}'
+review="$GITHUB_SERVER_URL/octo-org/octo-repo/actions/runs/1"
 assert_exit "current classified PR dispatch succeeds" 0 bash "$TMP/handoff.sh"
 assert_eq "handoff carries the published classification and revision" "$BASE/$SHA/101" "$(jq -r '.inputs | .base_sha + "/" + .sha + "/" + .triage_check_id' "$PAYLOAD")"
 assert_eq "handoff matches the restored receiver inputs" 'base_sha,pr,repo,sha,triage_check_id,workflow_ref' "$(jq -r '.inputs | keys | join(",")' "$PAYLOAD")"
@@ -84,8 +90,8 @@ rm -f "$CHECK"
 EXISTING=1 GH_TOKEN=fixture-write bash "$TMP/initial.sh" || exit 1
 assert_exit "leave an existing review check alone" 0 test ! -e "$CHECK"
 for response in '' \
-	"{\"workflow_run_id\":201,\"html_url\":\"$review\"}" \
-	"{\"workflow_run_id\":200,\"html_url\":\"$GITHUB_SERVER_URL/example/other/actions/runs/200\"}"; do
+	"$(jq -c '.workflow_run_id = 2' <<<"$DISPATCH_RESPONSE")" \
+	"$(jq -c '.html_url |= sub("octo-repo"; "other")' <<<"$DISPATCH_RESPONSE")"; do
 	rm -f "$CHECK"
 	DISPATCH_RESPONSE="$response" bash "$TMP/handoff.sh" || exit 1
 	GH_TOKEN=fixture-write bash "$TMP/initial.sh" || exit 1
